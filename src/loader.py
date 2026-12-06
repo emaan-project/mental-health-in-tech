@@ -17,18 +17,18 @@ class DataLoader:
 
     def load(self):
         if not self.path.lower().endswith(".csv"):
-            raise DataLoadError("File .csv honi chahiye")
+            raise DataLoadError("File must be a .csv")
         if not os.path.exists(self.path):
-            raise DataLoadError(f"File nahi mili: {self.path}")
+            raise DataLoadError(f"File not found: {self.path}")
         if os.path.getsize(self.path) == 0:
-            raise DataLoadError("File khali hai")
+            raise DataLoadError("File is empty")
         try:
             df = pd.read_csv(self.path)
         except Exception as e:
-            raise DataLoadError(f"CSV parh nahi sakay: {e}")
+            raise DataLoadError(f"Could not read the CSV: {e}")
         if df.empty:
-            raise DataLoadError("File mein koi rows nahi")
+            raise DataLoadError("File has no rows")
         if not any(self.target_keyword.lower() in c.lower() for c in df.columns):
-            raise DataLoadError("Target column nahi mila")
+            raise DataLoadError("Target column not found")
         logger.info("Loaded %s rows x %s columns", *df.shape)
         return df
