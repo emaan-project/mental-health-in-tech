@@ -4,7 +4,7 @@ import os
 
 import joblib
 
-# Member A ke modules (repo ke root mein hain)
+# Member A's modules (in the repo root)
 from analyzer import Analyzer
 from model import TreatmentModel
 
@@ -15,7 +15,7 @@ logger = logging.getLogger("Pipeline")
 
 
 class Pipeline:
-    """Composition: loader -> cleaner -> analyzer (A) -> model (A) ko order mein chalata hai."""
+    """Composition: runs loader -> cleaner -> analyzer (A) -> model (A) in order."""
 
     def __init__(self, path, output_dir="outputs"):
         self.loader = DataLoader(path)
@@ -51,7 +51,7 @@ class Pipeline:
             importance.to_csv(os.path.join(self.output_dir, "feature_importance.csv"), index=False)
             with open(os.path.join(self.output_dir, "metrics.json"), "w") as f:
                 json.dump(metrics, f, indent=2)
-            # model.pipeline mein preprocessing + RandomForest dono hain
+            # model.pipeline holds both the preprocessing and the RandomForest
             joblib.dump(self.model.pipeline, os.path.join(self.output_dir, "model.joblib"))
             logger.info("Outputs saved in %s", self.output_dir)
 

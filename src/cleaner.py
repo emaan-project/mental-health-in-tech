@@ -8,7 +8,7 @@ from .base import BaseProcessor
 
 TARGET_NAME = "treatment"
 DROP_KEYWORDS = ["why or why not", "what condition", "condition(s)"]
-# Member A ki prepare_model_data.py wali leakage list (target khud alag handle hota hai)
+# Leakage list from Member A's prepare_model_data.py (the target itself is handled separately)
 LEAKAGE_KEYWORDS = ["diagnos", "medical leave", "anonymity",
                     "previous employer", "mental health disorder"]
 
@@ -17,7 +17,7 @@ def find_col(df, keyword):
     for c in df.columns:
         if keyword.lower() in c.lower():
             return c
-    raise KeyError(f"Column nahi mila: {keyword}")
+    raise KeyError(f"Column not found: {keyword}")
 
 
 def std_gender(value):
@@ -78,7 +78,7 @@ class Cleaner(BaseProcessor):
         col = find_col(self.df, "your age")
         age = pd.to_numeric(self.df[col], errors="coerce")
         age[(age < low) | (age > high)] = np.nan
-        self.df[col] = age  # NaN baad mein median se bhar jata hai
+        self.df[col] = age  # NaN values are filled with the median later
         return self
 
     def fill_missing(self):
@@ -108,7 +108,7 @@ class Cleaner(BaseProcessor):
         return self
 
     def run(self, encode=True, drop_leakage=False):
-        """encode=False: text columns text hi rehte hain (A ka model khud encode karta hai)."""
+        """encode=False keeps text columns as text (Member A's model encodes them itself)."""
         self.drop_text_columns().make_target()
         if drop_leakage:
             self.drop_leakage_columns()
