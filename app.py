@@ -150,9 +150,45 @@ elif page == "Analysis":
 elif page == "Model Performance":
     st.title("Model Performance")
     m = load_metrics()
+
     c1, c2 = st.columns(2)
     c1.metric("Accuracy", f"{m['accuracy']:.1%}")
     c2.metric("F1-score", f"{m['f1_score']:.3f}")
+    st.caption("Both are measured on a held-out test set the model never saw during training.")
+
+    st.subheader("Confusion matrix")
+    cm = m["confusion_matrix"]
+    fig_cm = px.imshow(
+        cm,
+        text_auto=True,
+        x=["Predicted No", "Predicted Yes"],
+        y=["Actual No", "Actual Yes"],
+        color_continuous_scale="Blues",
+    )
+    st.plotly_chart(fig_cm, use_container_width=True)
+
+    st.subheader("Feature importance")
+    imp = load_importance()
+    st.write("Columns in the file:", list(imp.columns))
+    name_col = imp.columns[0]
+    value_col = imp.columns[1]
+    top_n = st.slider("How many features to show", 5, min(30, len(imp)), 10)
+    top = imp.sort_values(value_col, ascending=False).head(top_n)
+    fig_imp = px.bar(
+        top.sort_values(value_col),
+        x=value_col,
+        y=name_col,
+        orientation="h",
+        title=f"Top {top_n} features",
+    )
+    st.plotly_chart(fig_imp, use_container_width=True)
+
+    st.download_button(
+        "Download feature importance (CSV)",
+        imp.to_csv(index=False),
+        "feature_importance.csv",
+        "text/csv",
+    )
 
 elif page == "Predict":
     st.title("Predict")
