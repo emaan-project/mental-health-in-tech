@@ -192,4 +192,82 @@ elif page == "Model Performance":
 
 elif page == "Predict":
     st.title("Predict")
-    st.write("Coming next.")
+    st.write(
+        "Answer the questions below to see whether the model predicts that a person "
+        "has sought treatment. This is for exploration and education only, not a "
+        "clinical or diagnostic tool."
+    )
+
+    @st.cache_resource
+    def load_model():
+        return joblib.load("outputs/model.joblib")
+
+    model = load_model()
+    features = list(model.feature_names_in_)
+
+    key_words = [
+        "what is your age",
+        "what is your gender",
+        "what country do you live in",
+        "how many employees",
+        "provide mental health benefits",
+        "family history",
+        "not being treated",
+        "work remotely",
+    ]
+    key_cols = [c for c in features if any(k in c.lower() for k in key_words)]
+    other_cols = [c for c in features if c not in key_cols]
+
+    def make_widget(col, prefix):
+        series = df[col].dropna()
+        key = f"{prefix}_{col}"
+        if pd.api.types.is_numeric_dtype(series):
+            if pd.api.types.is_integer_dtype(series):
+                return st.number_input(
+                    col, min_value=int(series.min()), max_value=int(series.max()),
+                    value=int(series.median()), step=1, key=key,
+                )
+            return st.number_input(
+                col, min_value=float(series.min()), max_value=float(series.max()),
+                value=float(series.median()), key=key,
+            )
+        options = sorted(series.astype(str).unique())
+        common = str(series.mode().iloc[0])
+        idx = options.index(common) if common in options else 0
+        return st.selectbox(col, options, index=idx, key=key)
+
+    with st.form("predict_form"):
+        answers = {}
+        st.subheader("Main questions")
+        for col in key_cols:
+            answers[col] = make_widget(col, "key")
+
+        with st.expander("More questions (optional, defaults to the most common answer)"):
+            for col in other_cols:
+                answers[col] = make_widget(col, "other")
+
+        submitted = st.form_submit_button("Predict")
+
+    if submitted:
+        try:
+            row = pd.DataFrame([answers])[features]
+            proba = model.predict_proba(row)[0]
+            classes = list(model.classes_)
+            if 1 in classes:
+                pos = 1
+            elif "Yes" in classes:
+                pos = "Yes"
+            else:
+                pos = classes[-1]
+            p_yes = float(proba[classes.index(pos)])
+            label = "Yes" if p_yes >= 0.5 else "No"
+
+            st.subheader("Result")
+            if label == "Yes":
+                st.success(f"Predicted: has sought treatment (Yes), probability {p_yes:.0%}")
+            else:
+                st.info(f"Predicted: has not sought treatment (No), probability of Yes is {p_yes:.0%}")
+            st.progress(p_yes)
+            st.caption("This is a statistical estimate from survey data, not medical advice.")
+        except Exception as e:
+            st.error(f"Sorry, the prediction failed: {e}")
