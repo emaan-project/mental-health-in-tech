@@ -56,3 +56,36 @@ streamlit run app.py
 - `src/cleaner.py`: cleaning (missing values, ages, gender, leakage columns)
 - `src/pipeline.py`: runs loader, cleaner, analyzer and model in order
 - `tests/`: tests for the loader, cleaner and pipeline
+
+
+## How to run
+
+1. Install the libraries:
+
+   pip install -r requirements.txt
+
+2. Put the survey file in the data folder and name it survey.csv.
+
+3. Run the pipeline to create the cleaned data, metrics and model in the outputs folder:
+
+   python -m src.pipeline
+
+4. Start the Streamlit app:
+
+   streamlit run app.py
+
+5. Open the address shown in the terminal, usually localhost:8501.
+
+## App pages
+
+- Overview: project goal, dataset facts, disclaimer and a download button for the cleaned data.
+- Data Explorer: filters, feature and chart type selection, and a download button for filtered data.
+- Analysis: descriptive statistics, correlation heatmap and outlier boxplot.
+- Model Performance: accuracy, F1-score, confusion matrix and feature importance.
+- Predict: a form that returns a yes or no prediction with a probability.
+
+This tool is for exploration and education only. It is not a clinical or diagnostic tool.
+
+## Screenshots
+
+See the screenshots folder.
