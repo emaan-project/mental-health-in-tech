@@ -49,11 +49,103 @@ if page == "Overview":
 
 elif page == "Data Explorer":
     st.title("Data Explorer")
-    st.dataframe(df.head(50))
 
+    target = "treatment"
+    target_col = [c for c in df.columns if "treatment" in c.lower()]
+    if target_col:
+        target = target_col[0]
+
+    filtered = df.copy()
+    cat_cols = [c for c in df.columns if df[c].dtype == "object"]
+
+    st.sidebar.subheader("Filters")
+    filter_col = st.sidebar.selectbox("Filter by", ["None"] + cat_cols)
+    if filter_col != "None":
+        options = sorted(df[filter_col].dropna().astype(str).unique())
+        chosen = st.sidebar.multiselect("Values", options, default=options)
+        filtered = filtered[filtered[filter_col].astype(str).isin(chosen)]
+
+    st.write(f"Showing {len(filtered)} of {len(df)} rows")
+    st.dataframe(filtered.head(50))
+
+    feature = st.selectbox("Choose a feature", [c for c in df.columns if c != target])
+    chart_type = st.selectbox("Chart type", ["Bar", "Pie", "Histogram"])
+
+    if chart_type == "Bar":
+        if filtered[feature].dtype == "object" or filtered[feature].nunique() < 15:
+            counts = (
+                filtered.groupby(feature)[target]
+                .apply(lambda s: (s.astype(str).isin(["1", "Yes", "yes", "True"])).mean())
+                .reset_index(name="treatment_rate")
+            )
+            fig = px.bar(counts, x=feature, y="treatment_rate",
+                         title=f"Treatment rate by {feature}")
+        else:
+            fig = px.histogram(filtered, x=feature, color=target,
+                               title=f"{feature} by treatment")
+    elif chart_type == "Pie":
+        fig = px.pie(filtered, names=feature, title=f"Share of {feature}")
+    else:
+        fig = px.histogram(filtered, x=feature, color=target,
+                           title=f"{feature} distribution")
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.download_button(
+        "Download filtered data (CSV)",
+        filtered.to_csv(index=False),
+        "filtered_data.csv",
+        "text/csv",
+    )
 elif page == "Analysis":
     st.title("Analysis")
-    st.write("Coming next.")
+
+    st.subheader("Descriptive statistics")
+    desc = df.describe(include="all").T
+    st.dataframe(desc.astype(str))
+    st.download_button(
+        "Download statistics (CSV)",
+        desc.to_csv(),
+        "descriptive_statistics.csv",
+        "text/csv",
+    )
+
+    st.subheader("Correlation heatmap")
+    num_df = df.select_dtypes(include="number")
+    if num_df.shape[1] >= 2:
+        corr = num_df.corr()
+        fig_corr = px.imshow(
+            corr,
+            text_auto=".2f",
+            color_continuous_scale="RdBu_r",
+            zmin=-1,
+            zmax=1,
+            aspect="auto",
+        )
+        st.plotly_chart(fig_corr, use_container_width=True)
+    else:
+        st.info("Not enough numeric columns for a correlation heatmap.")
+
+    st.subheader("Outliers")
+    num_cols = list(num_df.columns)
+    if num_cols:
+        default_idx = next(
+            (i for i, c in enumerate(num_cols) if "age" in c.lower()), 0
+        )
+        col = st.selectbox("Choose a numeric column", num_cols, index=default_idx)
+        fig_box = px.box(df, y=col, points="outliers", title=f"Boxplot of {col}")
+        st.plotly_chart(fig_box, use_container_width=True)
+
+        q1 = df[col].quantile(0.25)
+        q3 = df[col].quantile(0.75)
+        iqr = q3 - q1
+        low = q1 - 1.5 * iqr
+        high = q3 + 1.5 * iqr
+        outliers = df[(df[col] < low) | (df[col] > high)]
+        st.write(f"Outliers found by the IQR rule: {len(outliers)}")
+        st.write(f"Normal range: {low:.1f} to {high:.1f}")
+    else:
+        st.info("No numeric columns found.")
 
 elif page == "Model Performance":
     st.title("Model Performance")
